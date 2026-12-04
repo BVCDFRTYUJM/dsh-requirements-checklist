@@ -10,6 +10,13 @@
 
 这是 DSH（DeepSeek Harness）的插件：一个 bundle，宿主侧 + 浏览器侧各一半。
 
+> **两个名字，要分清**
+> - 仓库叫 **`dsh-requirements-checklist`** —— 这个项目在 GitHub 上的名字
+> - 插件包名是 **`dsh-prompt-lens`** —— `package.json` 的 `name`；装进 profile 的、插件在宿主里注册的、localStorage 键前缀用的，全是这个名字
+> - Release 页上的 **`v0.7.0`** 是版本号（和 `package.json` 的 `version`、git tag 严格对齐），不是名字
+>
+> 仓库名和包名不一致只是历史原因，`node install.mjs` 会自动处理，不用手填。
+
 ---
 
 ## 装上之后你看到什么
