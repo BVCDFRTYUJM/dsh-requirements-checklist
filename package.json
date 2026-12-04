@@ -1,0 +1,63 @@
+{
+  "name": "dsh-prompt-lens",
+  "version": "0.5.1",
+  "description": "对话输入框左侧的「需求清单」按钮：每个对话一份表，单选/多选/问答三种题型，选项带 agent 的推断，选中某个选项还能展开它专属的分支问题，每题末尾都有「其他（自己填）」；agent 每轮按下一步自动重写「这一步的目的 + 至少 2 条技术问题（含分配）」，你勾完一键生成精确提示词。",
+  "private": true,
+  "type": "module",
+  "main": "./index.js",
+  "exports": {
+    ".": "./index.js",
+    "./client": "./client.js",
+    "./package.json": "./package.json",
+    "./locale/*.json": "./locale/*.json"
+  },
+  "files": [
+    "index.js",
+    "client.js",
+    "default-form.json",
+    "src",
+    "locale",
+    "icon.svg",
+    "cordis.patch.yml",
+    "install.mjs",
+    "tests",
+    "README.md"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "keywords": [
+    "dsh",
+    "dsh-plugin",
+    "deepseek-harness",
+    "prompt",
+    "requirements",
+    "checklist",
+    "workspace",
+    "next-step"
+  ],
+  "icon": "./icon.svg",
+  "meta": {
+    "title": "需求清单 Prompt Lens",
+    "description": "每个对话一份表（同一工作区里的两个对话各算各的）；没有常备问卷，题目全由 agent 每轮写；选项可挂分支题、每题末尾可自己填。"
+  },
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web",
+      "immediately": true,
+      "inject": [
+        "@deepseek-ai/dsh-client-ui-conversation"
+      ]
+    }
+  },
+  "scripts": {
+    "check": "node --check index.js && node --check client.js && node --check src/store.mjs && node --check tools/sync-defaults.mjs && node --check install.mjs && node --check tools/doctor.mjs",
+    "build": "node tools/sync-defaults.mjs",
+    "test": "node --test tests/store.test.mjs tests/client_bundle.test.mjs tests/host_plugin.test.mjs",
+    "doctor": "node tools/doctor.mjs"
+  },
+  "license": "MIT"
+}

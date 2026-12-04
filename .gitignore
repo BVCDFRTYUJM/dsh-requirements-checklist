@@ -1,0 +1,29 @@
+# 依赖（本插件零运行时依赖，这些是开发者本机可能出现的）
+node_modules/
+.pnpm-store/
+
+# 测试 / 调试产物
+*.log
+*.tmp
+*.tmp.*
+_probe/
+coverage/
+.dsh-doctor.json
+
+# 编辑器 / 系统
+.vscode/
+.idea/
+Thumbs.db
+.DS_Store
+desktop.ini
+
+# 本机数据（数据在 ~/.dsh/prompt-lens，绝不该进仓库；这里兜一层）
+sessions/
+workspaces/
+form.json
+sessions.json
+workspaces.json
+*.migrated
+
+# 打包产物
+*.zip

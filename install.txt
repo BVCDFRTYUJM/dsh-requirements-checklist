@@ -1,0 +1,48 @@
+dsh-prompt-lens —— 需求清单（DSH 插件）
+=====================================
+
+这是一个给 DeepSeek Harness（DSH）用的插件：输入框左侧多一个「需求清单」按钮，
+agent 每轮把「这一步要确认的问题」写进去，你勾完生成提示词。
+
+装它需要两样东西
+----------------
+1. Node.js 20 或更新（命令行敲 node --version 看一眼）
+2. 已经装过 DSH（默认配置目录在  ~/.dsh/profiles/desktop；Windows 就是 C:\Users\<你>\.dsh\profiles\desktop）
+
+三步装好
+--------
+1. 把这个文件夹解压到任意位置，比如  C:\dsh-plugins\dsh-prompt-lens
+2. 打开 PowerShell 或终端，进到那个目录，先预演一次：
+
+       node install.mjs --dry-run
+
+   它只打印「要改哪些地方」，不动任何文件。看着没问题再真装：
+
+       node install.mjs
+
+   （配置目录不在默认位置时加  --profile "你的 profile 目录"；
+     不想用目录链接、想各存一份就加  --copy）
+
+3. 回到 DSH 窗口，刷新一次页面（Ctrl+R）。
+
+不想用了
+--------
+       node install.mjs --uninstall
+
+数据放哪
+--------
+插件只往  <DSH_HOME>/prompt-lens/  里写自己的清单文件，一个对话一份。
+刚装好时表里只有一条常备题（不许碰什么 / 必须兼容什么），其余题目由 agent 每轮写。
+卸载不会删这些数据，要删自己删这个目录。
+
+它不做什么
+----------
+- 不联网（除了同源请求本机 DSH 的 /api/prompt-lens/*）
+- 不起子进程、不读凭据、没有 postinstall 勾子（install.mjs 只在你自己跑它时才动 profile 的 package.json）
+- 分发的是代码，不含任何人的作答数据
+
+出问题了看这里
+--------------
+       node tools/doctor.mjs
+
+它会检查包文件、profile 配置、链接是否指向本目录、以及数据目录里各对话的桶。

@@ -1,0 +1,4 @@
+{
+  "title": "Prompt Lens (per-workspace requirement checklist)",
+  "description": "A \"Requirements\" button left of the composer. Each workspace has its own checklist. After every turn the agent infers the next step and rewrites the \"purpose of this step\" plus at least two technical questions with assignments; options render as DSH-style vertical rows carrying the agent's own inference and a recommended badge."
+}

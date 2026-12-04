@@ -1,0 +1,27 @@
+{
+  "version": 2,
+  "updatedAt": "2026-12-03T21:38:53.324Z",
+  "groups": [
+    "精度与验收"
+  ],
+  "items": [
+    {
+      "id": "must_not",
+      "group": "精度与验收",
+      "type": "text",
+      "question": "不许碰什么 / 必须兼容什么",
+      "hint": "写一条省一轮返工：不许动的文件、不许加的依赖、不许改的行为、必须兼容的旧版本",
+      "example": "例：别动 migrations/、别引入 lodash、别改公开 API 签名、必须兼容 Chrome 100",
+      "options": [],
+      "required": false,
+      "order": 10,
+      "source": "base"
+    }
+  ],
+  "lastSubmission": null,
+  "step": null,
+  "workspace": {
+    "path": "",
+    "title": ""
+  }
+}

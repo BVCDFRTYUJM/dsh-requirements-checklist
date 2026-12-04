@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" role="img" aria-label="Prompt Lens">
+  <rect x="4" y="4" width="56" height="56" rx="14" fill="#1f6feb" opacity="0.10"/>
+  <rect x="4.75" y="4.75" width="54.5" height="54.5" rx="13.25" fill="none" stroke="#1f6feb" stroke-opacity="0.45" stroke-width="1.5"/>
+  <g fill="none" stroke="#1f6feb" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M13 22.5 17 26.5 24 19"/>
+    <path d="M13 39.5 17 43.5 24 36"/>
+    <path d="M31 22.5h20"/>
+    <path d="M31 39.5h20"/>
+  </g>
+  <circle cx="46" cy="47" r="3.2" fill="#1f6feb" opacity="0.8"/>
+</svg>
