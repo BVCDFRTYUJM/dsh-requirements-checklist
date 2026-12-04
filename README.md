@@ -204,6 +204,17 @@ agent 每轮写完题，`planStep` 会做一次软检查 —— **只警告，�
 
 ## 安装 / 卸载
 
+仓库：<https://github.com/BVCDFRTYUJM/dsh-requirements-checklist>
+
+```powershell
+# 从仓库拿（想跟着更新就这样）
+git clone https://github.com/BVCDFRTYUJM/dsh-requirements-checklist.git
+cd dsh-requirements-checklist
+node install.mjs
+```
+
+或者直接用 Release 里那个 `dsh-prompt-lens-<版本>.zip`，解压后一样跑 `node install.mjs`。
+
 ```powershell
 cd C:\dsh-plugins\dsh-prompt-lens
 
