@@ -37,6 +37,9 @@ window.__ModuleLoader__.load({
     var API = '/api/prompt-lens'
     /** 作答草稿的本地键前缀（真正用的键后面拼会话 id，没有才拼工作区路径）。 */
     var LS_ANSWERS = 'dsh-prompt-lens:answers:v2'
+    /** 「其他补充」那行字的本地草稿（同样是每个对话一条）。 */
+    var LS_EXTRA = 'dsh-prompt-lens:extra:v1'
+
     /** 上一次见过的清单版本（同样是每个对话一条）：用来提示「agent 改过清单了」。 */
     var LS_SEEN = 'dsh-prompt-lens:seen:v2'
 
@@ -102,6 +105,9 @@ window.__ModuleLoader__.load({
       //    头（标题/刷新/关闭）与底栏（进度/生成）钉在外面 —— 否则这一步一长，题目就被挤出视口。
       '.pl-scroll{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:0 16px 16px}',
       '.pl-body{flex:none;padding:6px 0 0}',
+      '.pl-coverage{margin:4px 0 2px}',
+      '.pl-coverage-miss{font-size:11.5px;line-height:17px;color:var(--dsw-alias-label-tertiary);margin-bottom:4px}',
+      '.pl-extra{margin-top:0;padding:6px 9px;font-size:12.5px;line-height:19px;min-height:32px}',
       '.pl-group{margin-top:14px}',
       '.pl-group-title{position:sticky;top:0;z-index:1;display:flex;align-items:center;gap:6px;padding:6px 0 5px;background:var(--dsw-alias-bg-layer-1);font-size:12.5px;font-weight:600;line-height:18px;letter-spacing:.6px;color:var(--dsw-alias-label-secondary)}',
       '.pl-group-tag{font-size:10.5px;font-weight:600;letter-spacing:.3px;padding:0 6px;border-radius:5px;line-height:17px;background:var(--dsw-alias-state-success-tertiary);color:var(--dsw-alias-state-success-primary)}',
@@ -295,7 +301,7 @@ window.__ModuleLoader__.load({
     }
 
     /** 分支最多几层（和 store 的 MAX_BRANCH_DEPTH 一致）。 */
-    var MAX_BRANCH_DEPTH = 2
+    var MAX_BRANCH_DEPTH = 5
 
     /** 一个选项此刻是不是「选中/勾上」了。 */
     function optionIsOn(item, value, label) {
@@ -368,7 +374,7 @@ window.__ModuleLoader__.load({
      * 空着的题不出现；空清单返回空串（调用方据此提示"还没填"）。
      * 「这一步的目的」会作为开头，因为它是这段需求存在的理由。
      */
-    function buildPrompt(form, answers) {
+    function buildPrompt(form, answers, options) {
       if (!form || !form.items || form.items.length === 0) return ''
       var head = []
       if (form.step && form.step.purpose) {
@@ -390,6 +396,8 @@ window.__ModuleLoader__.load({
         }
         if (lines.length > 0) blocks.push('### ' + groups[i] + '\n' + lines.join('\n'))
       }
+      var extra = String((options && options.extraNote) || '').trim()
+      if (extra) blocks.push('### 其他补充\n- ' + extra.replace(/\r\n/g, '\n').replace(/\n/g, '\n  '))
       if (blocks.length === 0 && head.length === 0) return ''
       var out = ['请按下面的需求清单执行：', '']
       if (head.length > 0) out.push(head[0], '')
@@ -503,6 +511,10 @@ window.__ModuleLoader__.load({
       armed: false,
       answers: {},
       inserting: false,
+      /** 宿主算好的六面覆盖情况（可能没有）。 */
+      coverage: null,
+      /** 「其他补充」那行字：缺哪面就写在这儿，会一起带进提示词。 */
+      extraNote: '',
       /** 当前会话 id —— 请求带上它，宿主才能解析出工作区。 */
       sessionId: '',
     }
@@ -580,7 +592,17 @@ window.__ModuleLoader__.load({
         var changed = !force && seen && form.updatedAt && seen !== form.updatedAt
         writeLS(seenKey, form.updatedAt || '')
         writeLS(answersKey(form), answers)
-        patchStore({ form: form, source: 'host', loaded: true, loading: false, answers: answers, armed: false })
+        var extraKey = LS_EXTRA + ':' + listKey(form)
+        patchStore({
+          form: form,
+          source: 'host',
+          loaded: true,
+          loading: false,
+          answers: answers,
+          armed: false,
+          coverage: data.coverage || null,
+          extraNote: String(readLS(extraKey, '') || ''),
+        })
         if (changed) {
           var stepNote = form.step && form.step.purpose ? '（这一步：' + form.step.purpose + '）' : ''
           setNotice('agent 刚改过这张表 ' + stepNote + ' —— 看看有没有新题要答。', 'ok')
@@ -948,7 +970,7 @@ window.__ModuleLoader__.load({
           setNotice('这张清单还是空的：宿主插件可能没加载，或者清单被清空了。', 'err')
           return
         }
-        var text = buildPrompt(form, answers)
+        var text = buildPrompt(form, answers, { extraNote: store.extraNote })
         if (!text) {
           setNotice('还一条都没填，至少勾一项再生成。', 'err')
           return
@@ -1137,7 +1159,33 @@ window.__ModuleLoader__.load({
               ),
             ),
           ),
-          h('div', { className: 'pl-body' }, body),
+          h(
+          'div',
+          { className: 'pl-body' },
+          h(
+            'div',
+            { className: 'pl-coverage' },
+            state.coverage && state.coverage.missingCore && state.coverage.missingCore.length > 0
+              ? h(
+                  'div',
+                  { className: 'pl-coverage-miss' },
+                  '还缺：' + state.coverage.missingCore.join('、') + ' —— 有补充就写在下面',
+                )
+              : null,
+            h('input', {
+              type: 'text',
+              className: 'pl-input pl-extra',
+              value: state.extraNote || '',
+              placeholder: '还有什么必须说的？写在这儿，会一起带进提示词（可留空）',
+              onChange: function (event) {
+                var text = event.target.value
+                patchStore({ extraNote: text })
+                writeLS(LS_EXTRA + ':' + listKey(store.form), text)
+              },
+            }),
+          ),
+          body,
+        ),
         ),
         h(
           'div',

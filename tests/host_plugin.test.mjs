@@ -907,3 +907,27 @@ test('plan 工具的参数 schema 里带着「选项下的分支题」（followU
     harness.restore()
   }
 })
+
+test('GET /form 回包里带着六面覆盖情况（面板靠它决定提不提示）', async () => {
+  const harness = makeCtx()
+  try {
+    host.apply(harness.ctx)
+    const plan = findTool(harness.tools, 'prompt_lens_plan')
+    await plan.execute(
+      {
+        purpose: '把解析换成增量的',
+        questions: [
+          { question: '怎么算做完（验收口径）', assignment: '你点一遍大文件', options: ['不卡', '测试全过'] },
+          { question: '不许动哪些文件', assignment: '我遵守', options: ['AST 类型', 'public API'] },
+        ],
+      },
+      execAt(WS_A),
+    )
+    const res = await callRoute(harness.routes, '/api/prompt-lens/form', 'GET', undefined, 'workspace=' + encodeURIComponent(WS_A))
+    assert.ok(res.json.coverage, '回包里该有 coverage')
+    assert.deepEqual(res.json.coverage.missingCore, [], '两道题把核心面覆盖了')
+    assert.ok(Array.isArray(res.json.coverage.hits), 'hits 要能追溯')
+  } finally {
+    harness.restore()
+  }
+})

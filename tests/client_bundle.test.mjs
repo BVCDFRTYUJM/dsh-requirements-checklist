@@ -810,3 +810,28 @@ test('挂了分支题的选项在自己那行就有提示（未选中：选它�
   const onText = textOf(on.Panel({ sessionId: 'session-test' }))
   assert.ok(onText.includes('下面 1 个细节'), '选中后该说清展开了几个：' + onText.slice(0, 400))
 })
+
+// ── 面板上的覆盖提示 + 「其他补充」 ──────────────────────────────────────
+test('面板弱显示还缺哪一面，并给一个「其他补充」输入框', () => {
+  const components = openPanelWith({ coverage: { missingCore: ['边界 / 不许做什么'], missingExtra: ['量级 / 交付形式'] } })
+  const tree = components.Panel({ sessionId: 'session-test' })
+  const text = textOf(tree)
+  assert.ok(text.includes('还缺：边界 / 不许做什么'), '缺的面要弱提示出来：' + text.slice(0, 400))
+  assert.equal(text.includes('量级'), false, '可选面不该在面板上唠叨')
+  assert.ok(text.includes('还有什么必须说的'), '缺「其他补充」输入框')
+  assert.ok(classNamesOf(tree).includes('pl-extra'), '缺 pl-extra 样式类')
+})
+
+test('覆盖齐了就不出现那行「还缺」提示', () => {
+  const components = openPanelWith({ coverage: { missingCore: [] } })
+  const text = textOf(components.Panel({ sessionId: 'session-test' }))
+  assert.equal(text.includes('还缺：'), false, '没有缺口时别多一行字')
+})
+
+test('「其他补充」会跟着提示词一起走', () => {
+  const { buildPrompt } = selftest()
+  const text = buildPrompt(SAMPLE_FORM, { task_type: '修 bug' }, { extraNote: '必须离线可用' })
+  assert.ok(text.includes('### 其他补充'), '缺补充块：' + text)
+  assert.ok(text.includes('- 必须离线可用'))
+  assert.equal(buildPrompt(SAMPLE_FORM, { task_type: '修 bug' }, { extraNote: '   ' }).includes('其他补充'), false)
+})

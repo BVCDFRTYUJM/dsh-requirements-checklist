@@ -69,10 +69,10 @@ export const LIMITS = {
 const FALLBACK_GROUP = '其他'
 
 /**
- * 分支最多几层：顶层题算第 0 层，它的选项下面可以挂第 1 层分支题，
- * 再往下不再展开（否则一张表能套成无限树，界面和校验都失控）。
+ * 分支最多几层：顶层题算第 0 层，它的选项下面挂第 1 层分支题，分支题的选项下面还能再挂 ——
+ * 也就是「延伸问题还能有延伸问题」。留 5 层足够用，再深界面也读不清了。
  */
-export const MAX_BRANCH_DEPTH = 2
+export const MAX_BRANCH_DEPTH = 5
 
 // ────────────────────────────────────────────────────────────────────────────
 // 路径
@@ -739,6 +739,12 @@ function coverageOf(prepared) {
  * 硬约束：少于 MIN_PLAN_QUESTIONS 条直接拒绝（调用方据此给出可读错误）。
  * 每条都必须有 assignment（分配），没有就是为了下一步落不了地的空题。
  */
+/** 给面板用：这份表里 agent 写的那组题，六个面覆盖得怎么样。 */
+export function coverageOfForm(form) {
+  const items = (form && Array.isArray(form.items) ? form.items : []).filter((item) => item && item.source === 'plan')
+  return coverageOf(items)
+}
+
 export function planStep(form, payload, defaults) {
   const raw = payload || {}
   const questions = Array.isArray(raw.questions) ? raw.questions : []

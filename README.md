@@ -138,6 +138,8 @@ agent 每轮写完题，`planStep` 会做一次软检查 —— **只警告，�
 
 **能追溯到题**：回执里会写 `验收/完成标准←q1,q3`，你能看出是哪几道题把它算成覆盖的。
 
+**面板上也会弱提示**：`/form` 回包里带着 `coverage`，面板在题目区最上面显示一行小灰字「还缺：边界 / 不许做什么」（只有 core 面缺了才出现，可选面不唠叨）。下面紧跟一个**「其他补充」小输入框** —— 缺的那一面你懒得等 agent 重写，就自己写一句，它会作为「### 其他补充」进提示词。
+
 已知局限（写在明处）：
 
 - 同义表达会漏判（「期望的正确行为」这种就不会命中验收）。
@@ -272,7 +274,7 @@ node install.mjs               # 建 junction + 写进 profile manifest
 
 ```powershell
 npm run check   # 语法检查
-npm test        # 99 个用例：store 36 + 客户端 bundle 33 + 宿主 30（三个文件各跑一次；沙箱里 node --test 会 EPERM）
+npm test        # 105 个用例：store 38 + 客户端 bundle 36 + 宿主 31（三个文件各跑一次；沙箱里 node --test 会 EPERM）
 npm run build   # = node tools/sync-defaults.mjs（把 default-form.json 灌进 client.js）
 npm run doctor  # 只读自检
 ```

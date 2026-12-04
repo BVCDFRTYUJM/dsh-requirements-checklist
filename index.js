@@ -27,8 +27,10 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 import {
+  MAX_BRANCH_DEPTH,
   MIN_PLAN_QUESTIONS,
   PLAN_GROUP,
+  coverageOfForm,
   deleteItems,
   describeForm,
   normalizeForm,
@@ -755,6 +757,7 @@ export function apply(ctx) {
               workspace: bucket.workspace,
               session: { id: bucket.sessionId, label: bucket.label() },
               scope: bucket.kind,
+              coverage: coverageOfForm(form),
               resolvedFromSession: scope.resolvedFromSession,
             })
           } catch (err) {

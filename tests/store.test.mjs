@@ -15,6 +15,7 @@ import {
   MIN_PLAN_QUESTIONS,
   PLAN_GROUP,
   deleteItems,
+  coverageOfForm,
   describeForm,
   normalizeForm,
   normalizeItem,
@@ -637,8 +638,34 @@ test('选项下的 followUps 收敛成分支题：组跟父题走、推荐保留
   assert.equal(b.followUps.length, 2, 'B 下面该有两条分支题')
   assert.equal(b.followUps[0].group, '文件与代码', '分支题不声明组时跟着父题走')
   assert.equal(b.followUps[0].options[0].recommended, true, '分支题的推荐要留住')
-  assert.deepEqual(b.followUps[1].options[0].followUps, [], '最多两层：第三层要砍掉')
+  // 延伸问题还能有延伸问题：第三层现在要留住
+  assert.equal(b.followUps[1].options[0].followUps.length, 1, '第三层不该再被砍')
+  assert.equal(b.followUps[1].options[0].followUps[0].question, '第三层应该被砍掉')
   assert.equal(form.items.length, 1, '分支题不能混进顶层 items')
+})
+
+test('分支可以一直往下套，但 5 层封顶（再深界面也读不清）', () => {
+  let leaf = { question: '第5层', options: ['x'] }
+  for (let depth = 4; depth >= 1; depth -= 1) {
+    leaf = { question: '第' + depth + '层', options: [{ label: '下去', followUps: [leaf] }] }
+  }
+  const { form } = normalizeForm(
+    {
+      groups: ['G'],
+      items: [{ id: 'top', group: 'G', type: 'single', question: '第0层', options: [{ label: '下去', followUps: [leaf] }] }],
+    },
+    DEFAULTS,
+  )
+  const seen = []
+  let node = form.items[0]
+  for (let depth = 0; depth < 6; depth += 1) {
+    seen.push(node.question)
+    const next = node.options[0] && node.options[0].followUps[0]
+    if (!next) break
+    node = next
+  }
+  assert.deepEqual(seen, ['第0层', '第1层', '第2层', '第3层', '第4层'], '五层都该在：' + seen.join('→'))
+  assert.deepEqual(node.options[0].followUps, [], '第 6 层封顶')
 })
 
 test('默认清单改了之后，老表里的旧常备题读出来就被剔除（source: base 且已不在默认清单）', () => {
@@ -734,4 +761,23 @@ test('覆盖检查的强弱：只在 hint/选项推断里提到，算「弱」�
   )
   assert.ok(r.coverage.missingCore.includes('边界 / 不许做什么'), '「兼容」只出现在选项推断里，不该算覆盖')
   assert.ok(r.coverage.weak.includes('边界 / 不许做什么'), '但要记成弱覆盖，好让人判断是漏问还是瞎报')
+})
+
+test('coverageOfForm：只算 agent 写的那组题，常备题不参与', () => {
+  const base = normalizeForm(DEFAULTS, DEFAULTS, WSS).form
+  const planned = planStep(
+    base,
+    {
+      purpose: '做点事',
+      questions: [
+        { question: '怎么算做完（验收口径）', assignment: '你点一遍', options: ['不卡', '测试全过'] },
+        { question: '不许动哪些文件', assignment: '我遵守', options: ['AST', 'public API'] },
+      ],
+    },
+    DEFAULTS,
+  ).form
+  const cov = coverageOfForm(planned)
+  assert.deepEqual(cov.missingCore, [], '两道题把核心面覆盖了')
+  assert.ok(cov.hits.find((hit) => hit.key === 'acceptance').ids.length > 0)
+  assert.deepEqual(coverageOfForm(base).missingCore.length, 2, '没有 plan 题时两面都算缺口')
 })
