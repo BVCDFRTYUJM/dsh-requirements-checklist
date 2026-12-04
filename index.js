@@ -580,11 +580,23 @@ export function apply(ctx) {
                 lines.push('      选项 ' + item.options.length + ' 个，其中 ' + item.options.filter((o) => o.recommended).length + ' 个标了推荐')
               }
             }
-            const gaps = result.coverage && Array.isArray(result.coverage.missing) ? result.coverage.missing : []
-            if (gaps.length > 0) {
+            const cov = result.coverage
+            if (cov && Array.isArray(cov.hits)) {
+              const mark = (hit) => hit.label.replace(' / ', '/') + (hit.ids.length > 0 ? '✓' : '✗')
+              const core = cov.hits.filter((hit) => hit.level === 'core').map(mark)
+              const extra = cov.hits.filter((hit) => hit.level === 'extra').map(mark)
               lines.push('')
-              lines.push('🔍 覆盖检查：这三类里没找到对应的问题 → ' + gaps.join('、'))
-              lines.push('   确实不涉及就忽略；否则用户可能就是因为没人问，才漏掉这些信息。')
+              lines.push('🔍 覆盖：' + core.join('  ') + '　｜　可选：' + extra.join('  '))
+              const hitDetail = cov.hits
+                .filter((hit) => hit.ids.length > 0)
+                .map((hit) => hit.label.replace(' / ', '/') + '←' + hit.ids.join(','))
+              if (hitDetail.length > 0) lines.push('   判为覆盖的题：' + hitDetail.join('；'))
+              if (cov.weak && cov.weak.length > 0) {
+                lines.push('   只在 hint/推断里提到、没算覆盖：' + cov.weak.join('、'))
+              }
+              if (cov.missingExtra && cov.missingExtra.length > 0) {
+                lines.push('   可选面没问：' + cov.missingExtra.join('、') + ' —— 这一步不涉及就不用管')
+              }
             }
             if (result.warnings.length > 0) lines.push('')
             if (result.warnings.length > 0) lines.push('⚠ ' + result.warnings.join('；'))

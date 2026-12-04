@@ -635,30 +635,102 @@ export function setStep(form, step, defaults) {
 }
 
 /**
- * 「不漏信息」的兜底检查：这几个面向是「做这一步必须先定」的常客。
- * 关键词匹配很粗，所以只当**警告**用（确实不涉及就忽略），不当拒绝理由。
+ * 「不漏信息」的兜底检查：这六个面向是「做这一步必须先定」的常客。
+ *
+ * 分两级：`core` 缺了会进 warnings（真的容易被返工）；`extra` 缺了只在回执里提一句，
+ * 不进清单 —— 否则每轮都挂着三条「没覆盖」，看两天就没人当回事了。
+ *
+ * 匹配分强弱：题干 / 选项文字 / 分支题干命中的算命**中**；只有 hint、purpose、选项推断提到
+ * 这些词的算**弱**（不计成交付，但会说出来，方便你判断是漏问还是我瞎报）。
  */
 const COVERAGE_FACES = [
-  { label: '验收 / 完成标准', words: ['验收', '算做完', '完成标准', '达标', '怎么验', '通过标准'] },
-  { label: '边界 / 不许做什么', words: ['不许', '不能', '边界', '不做', '兼容', '改动范围', '只改'] },
-  { label: '量级 / 交付形式', words: ['量级', '多大量', '规模', '多少', '几个', '多少页', '格式', '放在哪', '落到哪', '产出形式'] },
+  {
+    key: 'acceptance',
+    label: '验收 / 完成标准',
+    level: 'core',
+    words: ['验收', '算做完', '完成标准', '达标', '怎么验', '通过标准', '算过', '判定', '什么算好'],
+  },
+  {
+    key: 'boundary',
+    label: '边界 / 不许做什么',
+    level: 'core',
+    words: ['不许', '不能', '边界', '不做', '兼容', '改动范围', '只改', '别动', '红线', '禁区'],
+  },
+  {
+    key: 'scale',
+    label: '量级 / 交付形式',
+    level: 'extra',
+    words: ['量级', '多大量', '规模', '多大', '几个', '多少页', '多少行', '格式', '放在哪', '落到哪', '产出形式', '交付形式'],
+  },
+  {
+    key: 'source',
+    label: '数据 / 输入来源',
+    level: 'extra',
+    words: ['数据', '输入', '来源', '样本', '样例', '哪来', '哪个库', '接口', '素材', '原始'],
+  },
+  {
+    key: 'order',
+    label: '依赖 / 顺序',
+    level: 'extra',
+    words: ['依赖', '先做', '顺序', '之前', '之后', '前提', '前置', '等什么', '阻塞'],
+  },
+  {
+    key: 'perm',
+    label: '谁来做 / 权限',
+    level: 'extra',
+    words: ['谁做', '谁改', '权限', '我直接改', '要我先确认', '由我', '能不能直接动', '授权'],
+  },
 ]
 
-function coverageGaps(prepared) {
-  const blob = prepared
-    .map((q) => {
-      const parts = [str(q.question), str(q.hint), str(q.purpose)]
-      for (const option of Array.isArray(q.options) ? q.options : []) {
-        if (typeof option === 'string' || typeof option === 'number') parts.push(String(option))
-        else if (option && typeof option === 'object') parts.push(str(option.label), str(option.note))
-      }
-      for (const branch of Array.isArray(q.followUps) ? q.followUps : []) {
-        if (branch && typeof branch === 'object') parts.push(str(branch.question), str(branch.hint))
-      }
-      return parts.join(' ')
-    })
-    .join(' ')
-  return COVERAGE_FACES.filter((face) => !face.words.some((word) => blob.includes(word))).map((face) => face.label)
+/** 去掉标点与空白，让「多大量？」「多大量，」都能命中同一批词。 */
+function squash(text) {
+  return str(text).replace(/[\s，。！？、；：「」『』（）()【】\[\]…—\-~!?,;:'"“”]/g, '')
+}
+
+function optionTexts(rawOptions) {
+  const strong = []
+  const weak = []
+  for (const option of Array.isArray(rawOptions) ? rawOptions : []) {
+    if (typeof option === 'string' || typeof option === 'number') {
+      strong.push(String(option))
+    } else if (option && typeof option === 'object') {
+      strong.push(str(option.label))
+      weak.push(str(option.note))
+    }
+  }
+  return { strong, weak }
+}
+
+/**
+ * 六个面各被哪道题覆盖了。返回：
+ *   { missing: [label], missingCore: [label], missingExtra: [label], hits: [{key,label,level,ids}], weak: [label] }
+ */
+function coverageOf(prepared) {
+  const hits = COVERAGE_FACES.map((face) => ({ ...face, ids: [], weakIds: [] }))
+
+  prepared.forEach((q, index) => {
+    const { strong, weak } = optionTexts(q.options)
+    for (const branch of Array.isArray(q.followUps) ? q.followUps : []) {
+      if (branch && typeof branch === 'object') strong.push(str(branch.question))
+    }
+    const strongBlob = squash([str(q.question), ...strong].join(' '))
+    const weakBlob = squash([str(q.hint), str(q.purpose), ...weak].join(' '))
+
+    for (const face of hits) {
+      if (face.words.some((word) => strongBlob.includes(squash(word)))) face.ids.push(q.id || index)
+      else if (face.words.some((word) => weakBlob.includes(squash(word)))) face.weakIds.push(q.id || index)
+    }
+  })
+
+  const missing = hits.filter((face) => face.ids.length === 0).map((face) => face.label)
+  const weak = hits.filter((face) => face.ids.length === 0 && face.weakIds.length > 0).map((face) => face.label)
+  return {
+    missing,
+    missingCore: hits.filter((face) => face.level === 'core' && face.ids.length === 0).map((face) => face.label),
+    missingExtra: hits.filter((face) => face.level === 'extra' && face.ids.length === 0).map((face) => face.label),
+    hits: hits.map((face) => ({ key: face.key, label: face.label, level: face.level, ids: face.ids })),
+    weak,
+  }
 }
 
 /**
@@ -712,11 +784,12 @@ export function planStep(form, payload, defaults) {
 
   const result = upsertItems(next, prepared, defaults)
 
-  // 「不漏信息」的两条软检查：只警告、不拒绝（拒绝会逼着 agent 编废话）
+  // 「不漏信息」的软检查：只警告、不拒绝（拒绝会逼着 agent 编废话）。
+  // 只有 core 面缺了才进 warnings；extra 面在回执里提一句就够，免得每轮都挂着三条。
   const warnings = result.warnings.slice()
-  const gaps = coverageGaps(prepared)
-  if (gaps.length > 0) {
-    warnings.push('这一步的问题没覆盖：' + gaps.join('、') + ' —— 确实不涉及就忽略，但多数时候是漏问了')
+  const coverage = coverageOf(prepared)
+  if (coverage.missingCore.length > 0) {
+    warnings.push('这一步没问到：' + coverage.missingCore.join('、') + ' —— 确实不涉及就忽略，但这两面缺了最容易返工')
   }
   const missingExamples = prepared
     .filter((q) => {
@@ -733,7 +806,7 @@ export function planStep(form, payload, defaults) {
     )
   }
 
-  return { form: result.form, applied: result.applied, warnings, coverage: { missing: gaps }, step: normalizedStep }
+  return { form: result.form, applied: result.applied, warnings, coverage, step: normalizedStep }
 }
 
 /** 删。`ids` 可以是单个 id 或数组。 */

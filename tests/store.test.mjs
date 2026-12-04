@@ -680,8 +680,9 @@ test('不漏信息：计划缺「验收 / 边界 / 量级」时给警告（只�
     },
     DEFAULTS,
   )
-  assert.ok(loose.warnings.some((w) => w.includes('没覆盖')), '缺三类该有警告：' + loose.warnings.join('；'))
-  assert.ok(loose.coverage.missing.length > 0)
+  assert.ok(loose.warnings.some((w) => w.includes('没问到')), '缺核心面该有警告：' + loose.warnings.join('；'))
+  assert.ok(loose.coverage.missingCore.includes('验收 / 完成标准'), 'core 缺口要点名验收')
+  assert.ok(loose.coverage.missingExtra.length > 0, 'extra 面也要算出来，只是不进 warnings')
   assert.ok(
     loose.warnings.some((w) => w.includes('example')),
     '问答题没给示例该提醒：' + loose.warnings.join('；'),
@@ -701,5 +702,36 @@ test('不漏信息：计划缺「验收 / 边界 / 量级」时给警告（只�
     },
     DEFAULTS,
   )
-  assert.deepEqual(tight.coverage.missing, [], '三类都覆盖了就不该有缺口：' + tight.warnings.join('；'))
+  // 分级：核心面全覆盖 → 不再进 warnings；可选面还可能缺，但只在回执里提
+  assert.deepEqual(tight.coverage.missingCore, [], '验收/边界都问了，核心面不该有缺口：' + tight.warnings.join('；'))
+  assert.equal(
+    tight.warnings.some((w) => w.includes('没问到')),
+    false,
+    '核心面齐了就不该再唠叨：' + tight.warnings.join('；'),
+  )
+  assert.ok(tight.coverage.missingExtra.length > 0, '可选面（数据来源/依赖/权限）本来就没问，该算缺口')
+  // 命中要能追溯到具体题：你才知道是哪道题算覆盖了这一面
+  const acceptance = tight.coverage.hits.find((hit) => hit.key === 'acceptance')
+  assert.ok(acceptance.ids.length > 0, '验收这面该记下是哪道题覆盖的')
+})
+
+test('覆盖检查的强弱：只在 hint/选项推断里提到，算「弱」，不计覆盖', () => {
+  const base = normalizeForm(DEFAULTS, DEFAULTS, WSS).form
+  const r = planStep(
+    base,
+    {
+      purpose: '改一下解析器',
+      questions: [
+        {
+          question: '要改哪个文件',
+          assignment: 'src/parser.ts',
+          options: [{ label: 'parser.ts', note: '注意别破坏兼容性' }, 'ast.ts'],
+        },
+        { question: '怎么算做完（验收口径）', assignment: '你点一遍', options: ['不卡', '测试全过'] },
+      ],
+    },
+    DEFAULTS,
+  )
+  assert.ok(r.coverage.missingCore.includes('边界 / 不许做什么'), '「兼容」只出现在选项推断里，不该算覆盖')
+  assert.ok(r.coverage.weak.includes('边界 / 不许做什么'), '但要记成弱覆盖，好让人判断是漏问还是瞎报')
 })
