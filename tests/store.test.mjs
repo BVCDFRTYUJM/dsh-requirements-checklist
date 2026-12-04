@@ -666,3 +666,40 @@ test('默认清单改了之后，老表里的旧常备题读出来就被剔除�
   assert.deepEqual(self.warnings, [])
   assert.equal(self.form.items.length, DEFAULTS.items.length)
 })
+
+test('不漏信息：计划缺「验收 / 边界 / 量级」时给警告（只警告，不拒绝）；问答题没 example 也提醒', () => {
+  const base = normalizeForm(DEFAULTS, DEFAULTS, WSS).form
+  const loose = planStep(
+    base,
+    {
+      purpose: '把解析换成增量的',
+      questions: [
+        { question: '改哪个文件', assignment: 'src/parser.ts', options: ['parser.ts', 'ast.ts'] },
+        { question: '要不要顺手清理', assignment: '我判断' },
+      ],
+    },
+    DEFAULTS,
+  )
+  assert.ok(loose.warnings.some((w) => w.includes('没覆盖')), '缺三类该有警告：' + loose.warnings.join('；'))
+  assert.ok(loose.coverage.missing.length > 0)
+  assert.ok(
+    loose.warnings.some((w) => w.includes('example')),
+    '问答题没给示例该提醒：' + loose.warnings.join('；'),
+  )
+  // 只是警告：计划照样写进去了
+  assert.equal(loose.form.items.filter((item) => item.source === 'plan').length, 2)
+
+  const tight = planStep(
+    base,
+    {
+      purpose: '把解析换成增量的',
+      questions: [
+        { question: '怎么算做完（验收口径）', assignment: '你手动点一遍', options: ['大文件不卡', '测试全过'] },
+        { question: '不许动哪些文件', assignment: '我遵守', options: ['AST 类型', 'public API'] },
+        { question: '多大量', assignment: '我按这个排', example: '例：3 个文件、200 行以内' },
+      ],
+    },
+    DEFAULTS,
+  )
+  assert.deepEqual(tight.coverage.missing, [], '三类都覆盖了就不该有缺口：' + tight.warnings.join('；'))
+})

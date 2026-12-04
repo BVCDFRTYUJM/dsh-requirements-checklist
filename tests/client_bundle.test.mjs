@@ -799,3 +799,14 @@ test('分支题只在该选的选项被选中时才进提示词与进度', () =>
   assert.equal(visibleItems(form, { pick_side: 'A' }).length, 1)
   assert.equal(visibleItems(form, { pick_side: 'B' }).length, 2)
 })
+
+test('挂了分支题的选项在自己那行就有提示（未选中：选它再定 N 件事；选中：下面 N 个细节）', () => {
+  const off = openPanelWith({ form: branchForm(), answers: {} })
+  const offText = textOf(off.Panel({ sessionId: 'session-test' }))
+  assert.ok(offText.includes('选它再定 1 件事'), '未选中时该告诉用户这里有分支：' + offText.slice(0, 400))
+  assert.ok(classNamesOf(off.Panel({ sessionId: 'session-test' })).includes('pl-option-branch'), '缺 pl-option-branch 样式类')
+
+  const on = openPanelWith({ form: branchForm(), answers: { pick_side: 'B' } })
+  const onText = textOf(on.Panel({ sessionId: 'session-test' }))
+  assert.ok(onText.includes('下面 1 个细节'), '选中后该说清展开了几个：' + onText.slice(0, 400))
+})

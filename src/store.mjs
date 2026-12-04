@@ -635,6 +635,33 @@ export function setStep(form, step, defaults) {
 }
 
 /**
+ * 「不漏信息」的兜底检查：这几个面向是「做这一步必须先定」的常客。
+ * 关键词匹配很粗，所以只当**警告**用（确实不涉及就忽略），不当拒绝理由。
+ */
+const COVERAGE_FACES = [
+  { label: '验收 / 完成标准', words: ['验收', '算做完', '完成标准', '达标', '怎么验', '通过标准'] },
+  { label: '边界 / 不许做什么', words: ['不许', '不能', '边界', '不做', '兼容', '改动范围', '只改'] },
+  { label: '量级 / 交付形式', words: ['量级', '多大量', '规模', '多少', '几个', '多少页', '格式', '放在哪', '落到哪', '产出形式'] },
+]
+
+function coverageGaps(prepared) {
+  const blob = prepared
+    .map((q) => {
+      const parts = [str(q.question), str(q.hint), str(q.purpose)]
+      for (const option of Array.isArray(q.options) ? q.options : []) {
+        if (typeof option === 'string' || typeof option === 'number') parts.push(String(option))
+        else if (option && typeof option === 'object') parts.push(str(option.label), str(option.note))
+      }
+      for (const branch of Array.isArray(q.followUps) ? q.followUps : []) {
+        if (branch && typeof branch === 'object') parts.push(str(branch.question), str(branch.hint))
+      }
+      return parts.join(' ')
+    })
+    .join(' ')
+  return COVERAGE_FACES.filter((face) => !face.words.some((word) => blob.includes(word))).map((face) => face.label)
+}
+
+/**
  * 用 agent 推断出来的「下一步技术待确认问题」整组替换。
  *
  * 硬约束：少于 MIN_PLAN_QUESTIONS 条直接拒绝（调用方据此给出可读错误）。
@@ -684,7 +711,29 @@ export function planStep(form, payload, defaults) {
   next.groups = [PLAN_GROUP].concat((next.groups || []).filter((group) => group !== PLAN_GROUP))
 
   const result = upsertItems(next, prepared, defaults)
-  return { form: result.form, applied: result.applied, warnings: result.warnings, step: normalizedStep }
+
+  // 「不漏信息」的两条软检查：只警告、不拒绝（拒绝会逼着 agent 编废话）
+  const warnings = result.warnings.slice()
+  const gaps = coverageGaps(prepared)
+  if (gaps.length > 0) {
+    warnings.push('这一步的问题没覆盖：' + gaps.join('、') + ' —— 确实不涉及就忽略，但多数时候是漏问了')
+  }
+  const missingExamples = prepared
+    .filter((q) => {
+      const hasOptions = Array.isArray(q.options) && q.options.length > 0
+      const type = str(q.type) || (hasOptions ? 'single' : 'text')
+      return type === 'text' && !str(q.example).trim()
+    })
+    .slice(0, 3)
+  if (missingExamples.length > 0) {
+    warnings.push(
+      '这些问答题没给 example，用户多半答不出来：'
+      + missingExamples.map((q) => '「' + q.question + '」').join('、')
+      + ' —— 给一行「例：…」比多问一句有用',
+    )
+  }
+
+  return { form: result.form, applied: result.applied, warnings, coverage: { missing: gaps }, step: normalizedStep }
 }
 
 /** 删。`ids` 可以是单个 id 或数组。 */

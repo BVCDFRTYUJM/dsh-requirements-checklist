@@ -130,6 +130,8 @@ window.__ModuleLoader__.load({
       '.pl-option-line{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 7px}',
       '.pl-option-label{font-size:14px;font-weight:500;line-height:24px;color:var(--dsw-alias-label-primary)}',
       '.pl-option-badge{border-radius:5px;background:var(--dsw-specific-sidebar-nav-item-active-accent,var(--dsw-alias-state-success-tertiary));color:var(--dsw-alias-button-info-fill,var(--dsw-alias-state-success-primary));padding:0 5px;font-size:11px;font-weight:600;line-height:18px;white-space:nowrap}',
+      '.pl-option-branch{margin-left:2px;padding:0 5px;border-radius:5px;background:var(--dsw-alias-bg-overlay);color:var(--dsw-alias-label-tertiary);font-size:11px;line-height:17px;white-space:nowrap}',
+      '.pl-option[data-on="1"] .pl-option-branch{background:var(--dsw-alias-state-success-tertiary);color:var(--dsw-alias-state-success-primary)}',
       '.pl-option-note{display:block;font-size:12.5px;line-height:19px;color:var(--dsw-alias-label-tertiary);margin-top:1px;word-break:break-word}',
       '.pl-option-other{cursor:default}',
       '.pl-option-other:hover{background:transparent}',
@@ -716,6 +718,13 @@ window.__ModuleLoader__.load({
             { className: 'pl-option-line' },
             h('span', { className: 'pl-option-label' }, option.label),
             option.recommended ? h('span', { className: 'pl-option-badge' }, '推荐') : null,
+            option.followUps && option.followUps.length > 0
+              ? h(
+                  'span',
+                  { className: 'pl-option-branch' },
+                  selected ? '下面 ' + option.followUps.length + ' 个细节' : '选它再定 ' + option.followUps.length + ' 件事',
+                )
+              : null,
           ),
           option.note ? h('span', { className: 'pl-option-note' }, option.note) : null,
         ),
