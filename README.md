@@ -1,5 +1,14 @@
 # 需求清单 · dsh-prompt-lens
 
+> **English summary** — A DeepSeek Harness (DSH) plugin that puts a per-conversation
+> "requirements checklist" next to the chat input. The agent rewrites it every turn:
+> branching options that carry the agent's reasoning and a recommendation, a free-text
+> "other" on every choice, and a six-face coverage check so details don't get missed.
+> Zero runtime dependencies (Node built-ins only). Install: unzip, run `node install.mjs`,
+> refresh the page. Data lives in `~/.dsh/prompt-lens/` — one file per conversation.
+>
+> *README, code comments and historical commit messages are in Chinese.*
+
 对话输入框左侧一个**「需求清单」按钮**。点开是一张表：单选、多选、问答三种题型混排，把「随便说一下」逼成「说清楚的一句」。勾完点「生成提示词并填入」，一段结构化的需求就出现在输入框里 —— 你确认之后再发。
 
 三条规矩决定了它跟普通表单不一样：
@@ -328,6 +337,7 @@ dsh-prompt-lens/
 - 宿主侧（`index.js` / `src/store.mjs`）：`npm test` 用假 ctx 在临时 `DSH_HOME` 里真跑，包括同一工作区两个会话同时写、子代理沿用父会话、以及「宿主不认的 output schema 会被 register 打回」这条契约。
 - 客户端侧（`client.js`）：`node:vm` 搭最小沙箱真加载一次，再用迷你渲染器把组件真调一遍，断言用户看到的字与样式类。
 - 两边都过之后：**替换已装包需要重启 DSH** 才会换掉旧的 JS 模块实例。
+- **语言约定**（2026-12-03 起）：提交信息用**英文**；README、代码注释、界面文案保持中文。历史提交是中文且不改写 —— 重写会让已发布的 Release tag 指向失效对象。
 
 ## 安全与隐私（别人装之前该知道的）
 
